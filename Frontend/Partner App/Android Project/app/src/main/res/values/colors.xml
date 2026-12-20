@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Figma "Mobil Partner" palette -->
+    <color name="partner_primary">#FF175BD8</color>
+    <color name="partner_ink">#FF112C42</color>
+    <color name="partner_secondary_text">#FF536B80</color>
+    <color name="partner_border">#FFE3E9EE</color>
+    <color name="partner_field_border">#FFD5DEE6</color>
+    <color name="partner_soft_blue">#FFEDF4FF</color>
+    <color name="partner_success">#FF067554</color>
+    <color name="partner_warning">#FFA65E08</color>
+    <color name="partner_danger">#FFB42318</color>
+    <color name="partner_muted">#FFF5F7F9</color>
+    <color name="partner_background">#FFFFFFFF</color>
+</resources>

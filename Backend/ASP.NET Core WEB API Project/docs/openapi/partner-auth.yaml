@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: GRAD Partner Web Authentication
+  version: 1.0.0
+  description: Partner web sunucusu Bearer tokenını korur. Müşteri oturumları ayrı tutulur.
+paths:
+  /partner/auth/login:
+    post:
+      summary: Personel e-posta adresi ve şifresiyle oturum aç
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email, maxLength: 254}
+                password: {type: string, format: password, minLength: 1, maxLength: 256, writeOnly: true}
+      responses:
+        '200':
+          description: Partner oturumu
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Session'}
+                  - type: object
+                    required: [sessionToken]
+                    properties:
+                      sessionToken: {type: string}
+        '400': {description: invalid_login}
+        '401': {description: invalid_credentials}
+        '429': {description: Çok fazla giriş denemesi}
+  /partner/auth/session:
+    get:
+      summary: Geçerli oturumu oku
+      security: [{partnerSession: []}]
+      responses:
+        '200':
+          description: Oturum bilgileri
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {description: Oturum geçersiz}
+    delete:
+      summary: Bu oturumu sonlandır
+      security: [{partnerSession: []}]
+      responses:
+        '204': {description: Oturum kapatıldı}
+        '401': {description: Oturum geçersiz}
+components:
+  securitySchemes:
+    partnerSession: {type: http, scheme: bearer}
+  schemas:
+    Session:
+      type: object
+      required: [email, expiresAtUtc]
+      properties:
+        email: {type: string, format: email}
+        expiresAtUtc: {type: string, format: date-time}

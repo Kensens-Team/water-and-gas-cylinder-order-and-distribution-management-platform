@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: WaterDeliveryPlatform Store API
+  version: 1.0.0
+  description: Use the bearer token from /auth/phone/verify and a saved address from /auth/addresses.
+security:
+  - accountSession: []
+paths:
+  /stores:
+    get:
+      operationId: listStores
+      summary: List published active stores serving the selected address, including closed stores
+      parameters:
+        - $ref: '#/components/parameters/addressId'
+      responses:
+        '200':
+          description: Each branch appears once. No coverage or an unresolved pin returns an empty list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Store' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /stores/{id}/products:
+    get:
+      operationId: listStoreProducts
+      summary: Read the selected branch and its available water products, even while closed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/addressId'
+      responses:
+        '200':
+          description: Branch status and prices per pack in TRY. The catalog can be empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [store, items]
+                properties:
+                  store: { $ref: '#/components/schemas/Store' }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    accountSession: { type: http, scheme: bearer }
+  parameters:
+    addressId:
+      name: addressId
+      in: query
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Missing or malformed addressId (invalid_address_id), or insecure transport.
+    Unauthorized:
+      description: Missing or invalid session.
+    NotFound:
+      description: Missing or unowned address (address_not_found), or unavailable branch (store_not_found).
+  schemas:
+    Store:
+      type: object
+      required: [id, name, slug, logoUrl, isOpen, statusLabel]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        logoUrl: { type: [string, 'null'] }
+        isOpen: { type: boolean, description: Based on Europe/Nicosia hours and temporary pauses. }
+        statusLabel: { type: string, enum: [Açık, Kapalı] }
+    Product:
+      type: object
+      required: [id, name, brand, category, unitVolumeMl, packCount, priceTry, currency]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        brand: { type: string }
+        category: { type: string, const: water }
+        imagePng:
+          type: [string, 'null']
+          contentEncoding: base64
+          contentMediaType: image/png
+          description: Optional PNG thumbnail, up to 128 KiB before encoding.
+        unitVolumeMl: { type: integer, minimum: 1 }
+        packCount: { type: integer, minimum: 1 }
+        priceTry: { type: number, exclusiveMinimum: 0, multipleOf: 0.01 }
+        currency: { type: string, const: TRY }

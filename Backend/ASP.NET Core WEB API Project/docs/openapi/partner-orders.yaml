@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  title: GRAD Partner Orders
+  version: 1.0.0
+  description: |
+    20 Aralık 2026 · Kerem’in Partner sipariş akışı talebi.
+    Partner e-posta ve şifre girişinden alınan Bearer oturumu kullanılır. Yetki her istekte seçilen şubenin aktif StoreStaff üyeliğinden gelir.
+    Manager ve operator şube siparişlerini, courier yalnız kendi güncel atamalarını görür.
+    Kabul pending durumunu confirmed yapar. Atama durumu değiştirmez.
+    Kurye confirmed veya preparing durumundan outForDelivery, ardından delivered durumuna geçer.
+    Her durum değişikliği müşterinin de gördüğü geçmişe aynı transaction içinde yazılır.
+    Çakışmada detayı yenile. Yeni assignmentId ile önceki işlemi otomatik tekrarlama.
+security:
+  - partnerSession: []
+paths:
+  /partner/stores:
+    get:
+      summary: Oturumun aktif üyelikleri ve şubeye özel rolleri
+      responses:
+        '200':
+          description: Üyelik yoksa boş liste
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [storeId, name, role]
+                      properties:
+                        storeId: {type: string, format: uuid}
+                        name: {type: string}
+                        role: {type: string, enum: [manager, operator, courier]}
+        '401': {$ref: '#/components/responses/Auth'}
+  /partner/stores/{storeId}/couriers:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+    get:
+      summary: Manager veya operator için şubenin aktif kuryeleri
+      responses:
+        '200':
+          description: Atama seçenekleri
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [courierUserId, displayTitle, firstName, lastName]
+                      properties:
+                        courierUserId: {type: string, format: uuid}
+                        displayTitle: {type: string}
+                        firstName: {type: [string, 'null']}
+                        lastName: {type: [string, 'null']}
+        '401': {$ref: '#/components/responses/Auth'}
+        '403': {$ref: '#/components/responses/Denied'}
+  /partner/stores/{storeId}/orders:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+    get:
+      summary: Role göre sipariş listesi, en yeni sipariş numarasından başlayarak
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {name: before, in: query, schema: {type: integer, format: int64, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Sonraki sayfada before için nextBefore kullan. null son sayfadır.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextBefore]
+                properties:
+                  nextBefore: {type: [integer, 'null'], format: int64}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, orderNumber, status, source, createdAtUtc, total, currency, courierUserId, assignmentId]
+                      properties:
+                        id: {type: string, format: uuid}
+                        orderNumber: {type: integer, format: int64}
+                        status: {type: string}
+                        source: {type: string}
+                        createdAtUtc: {type: string, format: date-time}
+                        total: {type: number}
+                        currency: {const: TRY}
+                        courierUserId: {$ref: '#/components/schemas/OptionalId'}
+                        assignmentId: {$ref: '#/components/schemas/OptionalId'}
+        '400': {description: invalid_page veya geçersiz sorgu}
+        '401': {$ref: '#/components/responses/Auth'}
+        '403': {$ref: '#/components/responses/Denied'}
+  /partner/stores/{storeId}/orders/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      summary: Yetki kapsamındaki siparişin ayrıntısı
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '401': {$ref: '#/components/responses/Auth'}
+        '404': {$ref: '#/components/responses/Missing'}
+  /partner/stores/{storeId}/orders/{id}/accept:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      summary: Manager veya operator bekleyen siparişi kabul eder
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {description: Geçersiz istek veya invalid_courier}
+        '401': {$ref: '#/components/responses/Auth'}
+        '403': {$ref: '#/components/responses/Denied'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /partner/stores/{storeId}/orders/{id}/assign:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      summary: Manager veya operator dağıtımdan önce atama yapar veya kuryeyi değiştirir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Assign'}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {description: Geçersiz istek veya invalid_courier}
+        '401': {$ref: '#/components/responses/Auth'}
+        '403': {$ref: '#/components/responses/Denied'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /partner/stores/{storeId}/orders/{id}/dispatch:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      summary: Atanan kurye dağıtıma çıkar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Delivery'}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {description: Geçersiz istek veya invalid_courier}
+        '401': {$ref: '#/components/responses/Auth'}
+        '403': {$ref: '#/components/responses/Denied'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /partner/stores/{storeId}/orders/{id}/deliver:
+    parameters:
+      - {$ref: '#/components/parameters/Store'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      summary: Atanan kurye teslimatı tamamlar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Delivery'}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {description: Geçersiz istek veya invalid_courier}
+        '401': {$ref: '#/components/responses/Auth'}
+        '403': {$ref: '#/components/responses/Denied'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+components:
+  securitySchemes:
+    partnerSession: {type: http, scheme: bearer}
+  parameters:
+    Store: {in: path, name: storeId, required: true, schema: {type: string, format: uuid}}
+    Id: {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+  schemas:
+    OptionalId: {type: [string, 'null'], format: uuid}
+    Assign:
+      type: object
+      additionalProperties: false
+      required: [courierUserId]
+      properties:
+        courierUserId: {type: string, format: uuid}
+        expectedAssignmentId:
+          description: İlk atamada null veya eksik. Yeniden atamada detaydan gelen mevcut assignmentId zorunlu.
+          $ref: '#/components/schemas/OptionalId'
+    Delivery:
+      type: object
+      additionalProperties: false
+      required: [assignmentId]
+      properties:
+        assignmentId: {type: string, format: uuid}
+    Detail:
+      type: object
+      required: [order, source, courierUserId, assignmentId]
+      properties:
+        order: {$ref: './orders.json#/components/schemas/Order'}
+        source: {type: string}
+        courierUserId: {$ref: '#/components/schemas/OptionalId'}
+        assignmentId: {$ref: '#/components/schemas/OptionalId'}
+  responses:
+    Detail:
+      description: Güncel sipariş ve atama
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Detail'}
+    Auth: {description: Geçerli oturum gerekli}
+    Denied: {description: partner_forbidden}
+    Missing: {description: order_not_found. Görülemeyen siparişler de 404 döner.}
+    Conflict:
+      description: invalid_transition, assignment_changed, already_assigned veya status_changed
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}

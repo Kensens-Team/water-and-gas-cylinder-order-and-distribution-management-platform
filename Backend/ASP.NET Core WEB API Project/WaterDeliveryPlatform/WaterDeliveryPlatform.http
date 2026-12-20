@@ -1,0 +1,4 @@
+@WaterDeliveryPlatform_HostAddress = http://127.0.0.1:5087
+
+GET {{WaterDeliveryPlatform_HostAddress}}/health
+Accept: application/json

@@ -1,0 +1,361 @@
+openapi: 3.1.0
+info:
+  title: WaterDeliveryPlatform Authentication API
+  version: 1.1.0
+  description: Phone and SMS-code sign-in. Development may use the configured local verification provider.
+servers:
+  - url: http://127.0.0.1:5087
+    description: Local Development only
+paths:
+  /locations/districts:
+    get:
+      operationId: listDistricts
+      summary: List all active districts in Turkish alphabetical order
+      description: No pagination or search result cap. Read-only and does not create an address.
+      responses:
+        '200':
+          description: Active direct children only, or all active districts at the root
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LocationOptions' }
+        '429': { description: Rate limit exceeded }
+  /locations/subdistricts:
+    get:
+      operationId: listSubdistricts
+      summary: List all active subdistricts in Turkish alphabetical order
+      description: No pagination or search result cap. Read-only and does not create an address.
+      parameters:
+        - name: districtId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          example: '573afe33-8dc4-5633-95cd-28f0add67c21'
+      responses:
+        '200':
+          description: Active direct children only, or all active districts at the root
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LocationOptions' }
+        '400':
+          description: Missing, invalid, inactive or wrong-level parent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressError' }
+              example: { error: INVALID_LOCATION_HIERARCHY }
+        '429': { description: Rate limit exceeded }
+  /locations/neighborhoods:
+    get:
+      operationId: listNeighborhoods
+      summary: List all active neighborhoods in Turkish alphabetical order
+      description: No pagination or search result cap. Read-only and does not create an address.
+      parameters:
+        - name: subdistrictId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          example: '4509821b-0899-5228-a0e6-ad17468d9862'
+      responses:
+        '200':
+          description: Active direct children only, or all active districts at the root
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LocationOptions' }
+        '400':
+          description: Missing, invalid, inactive or wrong-level parent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressError' }
+              example: { error: INVALID_LOCATION_HIERARCHY }
+        '429': { description: Rate limit exceeded }
+  /locations/search:
+    get:
+      summary: Search the included KKTC district, subdistrict, and neighborhood records
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: districtId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 30, default: 20 }
+      responses:
+        '200':
+          description: Matching location records, with their dataset IDs and representative coordinates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Location' }
+        '400': { description: Invalid query or limit }
+  /locations/resolve:
+    get:
+      summary: Resolve coordinates against available KKTC district and neighborhood boundaries
+      description: Read-only. A matched neighborhood supplies its active parent when the region has no polygon. Keep the input pin for delivery, not the representative coordinates in the response.
+      parameters:
+        - name: latitude
+          in: query
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: longitude
+          in: query
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        '200':
+          description: Containing district and any matching subdistrict or neighborhood boundary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [district]
+                properties:
+                  district: { $ref: '#/components/schemas/Location' }
+                  subdistrict: { oneOf: [{ $ref: '#/components/schemas/Location' }, { type: 'null' }] }
+                  neighborhood: { oneOf: [{ $ref: '#/components/schemas/Location' }, { type: 'null' }] }
+        '400': { description: Invalid coordinates }
+        '404': { description: No containing district boundary in the dataset }
+  /auth/phone/start:
+    post:
+      summary: Request a phone verification code
+      description: Accepts an E.164 phone number. In Development with the Development provider, no SMS is sent and the code is 123456. In production, use the configured SMS provider.
+      operationId: startPhoneVerification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phoneNumber]
+              properties:
+                phoneNumber:
+                  type: string
+                  pattern: '^\\+[1-9][0-9]{1,14}$'
+                  example: '+905551234567'
+      responses:
+        '202':
+          description: Verification challenge created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, expiresAtUtc]
+                properties:
+                  challengeId: { type: string, format: uuid }
+                  expiresAtUtc: { type: string, format: date-time }
+        '400': { description: Invalid phone number }
+        '429': { description: Rate limit or per-number send cooldown }
+        '503': { description: Verification provider disabled or unavailable }
+  /auth/phone/verify:
+    post:
+      summary: Verify the code and create or sign in to the account
+      operationId: verifyPhoneCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, code]
+              properties:
+                challengeId: { type: string, format: uuid }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Phone verified, account created if new, and persistent session issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionToken, expiresAtUtc, user, nextStep]
+                properties:
+                  sessionToken: { type: string }
+                  expiresAtUtc: { type: string, format: date-time }
+                  nextStep:
+                    type: string
+                    enum: [deliveryAddress, home]
+                    description: deliveryAddress until at least one address is saved, then home.
+                  user:
+                    $ref: '#/components/schemas/UserProfile'
+        '400': { description: Invalid challenge or code format }
+        '401': { description: Incorrect, expired, consumed, or exhausted code }
+        '429': { description: Rate limit exceeded }
+        '503': { description: Verification provider disabled or unavailable }
+  /auth/session:
+    get:
+      summary: Restore the current session
+      security: [{ bearerSession: [] }]
+      responses:
+        '200':
+          description: Active session and user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [expiresAtUtc, user, nextStep, addresses]
+                properties:
+                  expiresAtUtc: { type: string, format: date-time }
+                  nextStep:
+                    type: string
+                    enum: [deliveryAddress, home]
+                    description: deliveryAddress until at least one address is saved, then home.
+                  user: { $ref: '#/components/schemas/UserProfile' }
+                  addresses:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeliveryAddress' }
+        '401': { description: Missing, expired, or revoked session }
+    delete:
+      summary: Sign out and revoke the current session
+      security: [{ bearerSession: [] }]
+      responses:
+        '204': { description: Session revoked }
+        '401': { description: Missing or invalid session }
+  /auth/addresses:
+    get:
+      summary: List the signed-in user's delivery addresses
+      security: [{ bearerSession: [] }]
+      responses:
+        '200':
+          description: Addresses belonging to the current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeliveryAddress' }
+        '401': { description: Missing, expired, or revoked session }
+    post:
+      summary: Save a delivery address for the signed-in user
+      description: |
+        Only the Bearer session determines ownership. Supplying userId is rejected.
+        The selected district must contain the delivery pin. Optional region and neighborhood
+        must form an active parent chain. Missing polygons permit manual selection unless
+        a known boundary contradicts the choice. Omitted levels may be inferred from the
+        pin or neighborhood parent. Coordinates are never replaced with catalog coordinates.
+      security: [{ bearerSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, streetAddress, latitude, longitude, districtId]
+              not: { required: [userId] }
+              properties:
+                name: { type: string, maxLength: 80, example: Home }
+                streetAddress: { type: string, maxLength: 300, example: 'Sample Street 8, Famagusta' }
+                addressDetails: { type: [string, 'null'], maxLength: 500 }
+                latitude: { type: number, minimum: -90, maximum: 90 }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+                districtId: { type: string, format: uuid }
+                subdistrictId: { type: [string, 'null'], format: uuid }
+                neighborhoodId: { type: [string, 'null'], format: uuid }
+                buildingNumber: { type: [string, 'null'], maxLength: 30 }
+                floor: { type: [string, 'null'], maxLength: 30 }
+                apartment: { type: [string, 'null'], maxLength: 30 }
+            example:
+              name: "Evim"
+              districtId: "573afe33-8dc4-5633-95cd-28f0add67c21"
+              subdistrictId: "4509821b-0899-5228-a0e6-ad17468d9862"
+              neighborhoodId: "d3879649-b0f0-5d1a-bd01-337e0ff50c03"
+              streetAddress: "Salamis Yolu"
+              buildingNumber: "12"
+              floor: "2"
+              apartment: "5"
+              addressDetails: "Akdeniz Apartmanı, B blok, arka giriş"
+              latitude: 35.1282
+              longitude: 33.936
+      responses:
+        '201':
+          description: Address saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryAddress' }
+        '400':
+          description: Invalid address fields, owner override, hierarchy, boundary conflict or pin outside the district catalog
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressError' }
+              examples:
+                hierarchy: { value: { error: INVALID_LOCATION_HIERARCHY } }
+                mismatch: { value: { error: LOCATION_MISMATCH } }
+                outside: { value: { error: OUTSIDE_SERVICE_AREA } }
+                fields: { value: { error: invalid_delivery_address } }
+        '401': { description: Missing, expired, or revoked session }
+components:
+  securitySchemes:
+    bearerSession:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  schemas:
+    LocationOptions:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, name, parentId]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              parentId: { type: [string, 'null'], format: uuid, description: Null for districts }
+    AddressError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [INVALID_LOCATION_HIERARCHY, LOCATION_MISMATCH, OUTSIDE_SERVICE_AREA, invalid_delivery_address]
+    UserProfile:
+      type: object
+      required: [id, phoneNumber]
+      properties:
+        id: { type: string, format: uuid }
+        phoneNumber: { type: string }
+        firstName: { type: [string, 'null'] }
+        lastName: { type: [string, 'null'] }
+        email: { type: [string, 'null'], format: email }
+    DeliveryAddress:
+      type: object
+      required: [id, userId, name, streetAddress, addressDetails, latitude, longitude, createdAtUtc]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        name: { type: string }
+        streetAddress: { type: string }
+        addressDetails: { type: [string, 'null'], maxLength: 500 }
+        latitude: { type: number }
+        longitude: { type: number }
+        createdAtUtc: { type: string, format: date-time }
+        districtId: { type: [string, 'null'], format: uuid }
+        districtName: { type: [string, 'null'] }
+        subdistrictId: { type: [string, 'null'], format: uuid }
+        subdistrictName: { type: [string, 'null'] }
+        neighborhoodId: { type: [string, 'null'], format: uuid }
+        neighborhoodName: { type: [string, 'null'] }
+        buildingNumber: { type: [string, 'null'] }
+        floor: { type: [string, 'null'] }
+        apartment: { type: [string, 'null'] }
+    Location:
+      type: object
+      required: [id, code, name, level, districtId]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        level: { type: string, enum: [district, subdistrict, neighborhood] }
+        districtId: { type: string, format: uuid }
+        parentId: { type: [string, 'null'], format: uuid }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }

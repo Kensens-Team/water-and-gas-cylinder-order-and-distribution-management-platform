@@ -1,0 +1,759 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "#%@" : {
+
+    },
+    "#%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "#%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · Inactive" : {
+
+    },
+    "%@ will be signed out everywhere after setting a new password. The link works once for 24 hours." : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld minutes" : {
+
+    },
+    "%lld pcs" : {
+
+    },
+    "%lld stores" : {
+
+    },
+    "%lld today" : {
+
+    },
+    "%lld/500" : {
+
+    },
+    "× %lld" : {
+
+    },
+    "05xx xxx xx xx" : {
+
+    },
+    "Accept order" : {
+
+    },
+    "Accepted orders appear here." : {
+
+    },
+    "Account" : {
+
+    },
+    "Account actions" : {
+
+    },
+    "Action failed" : {
+
+    },
+    "Action needed" : {
+
+    },
+    "Activate your account" : {
+
+    },
+    "Active" : {
+
+    },
+    "Active orders" : {
+
+    },
+    "All" : {
+
+    },
+    "All set. Sign in as %@." : {
+
+    },
+    "App" : {
+
+    },
+    "App and phone orders" : {
+
+    },
+    "App order" : {
+
+    },
+    "Area" : {
+
+    },
+    "Ask your store manager for a password reset link. The link works once and expires in 24 hours." : {
+
+    },
+    "Ask your store manager to add you." : {
+
+    },
+    "Assign courier" : {
+
+    },
+    "At least 12 characters" : {
+
+    },
+    "Available couriers" : {
+
+    },
+    "Awaiting approval" : {
+
+    },
+    "Awaiting payment" : {
+
+    },
+    "Back to sign in" : {
+
+    },
+    "Back to the sign-in screen" : {
+
+    },
+    "Call customer" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancel order" : {
+
+    },
+    "Cancel order #%@" : {
+
+    },
+    "Cancelled" : {
+
+    },
+    "Cancelled by store" : {
+
+    },
+    "Card on delivery" : {
+
+    },
+    "Cash on delivery" : {
+
+    },
+    "Change courier" : {
+
+    },
+    "Check the highlighted fields." : {
+
+    },
+    "Choose a courier first." : {
+
+    },
+    "Choose a courier for this delivery" : {
+
+    },
+    "Choose a product" : {
+
+    },
+    "Choose a reason and add a note." : {
+
+    },
+    "Choose a store" : {
+
+    },
+    "Choose an active courier." : {
+
+    },
+    "Choose an area" : {
+
+    },
+    "Choose what happened. The order can be sent out again later." : {
+
+    },
+    "Close" : {
+
+    },
+    "Closed" : {
+
+    },
+    "Collect" : {
+
+    },
+    "Collect %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Collect %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Collect %@ from the customer." : {
+
+    },
+    "Confirm delivery" : {
+
+    },
+    "Connection problem. Check your internet and try again." : {
+
+    },
+    "Could not deliver" : {
+
+    },
+    "Could not reach the service. Check the app configuration." : {
+
+    },
+    "Courier" : {
+
+    },
+    "Courier assignment" : {
+
+    },
+    "Couriers and active deliveries" : {
+
+    },
+    "Create a reset link?" : {
+
+    },
+    "Create an order that came in by phone" : {
+
+    },
+    "Create link" : {
+
+    },
+    "Create order" : {
+
+    },
+    "Currently assigned" : {
+
+    },
+    "Customer" : {
+
+    },
+    "Customer ··· %@" : {
+
+    },
+    "Customer #%@" : {
+
+    },
+    "Customer name" : {
+
+    },
+    "Customer not at address" : {
+
+    },
+    "Customer unreachable" : {
+
+    },
+    "Delivered" : {
+
+    },
+    "Delivered orders" : {
+
+    },
+    "Delivered today" : {
+
+    },
+    "Deliveries" : {
+
+    },
+    "Delivery address" : {
+
+    },
+    "Delivery failed" : {
+
+    },
+    "Done" : {
+
+    },
+    "Email" : {
+
+    },
+    "Email address" : {
+
+    },
+    "Email or password is incorrect." : {
+
+    },
+    "Empties to take back" : {
+
+    },
+    "Enter your password" : {
+
+    },
+    "Forgot password" : {
+
+    },
+    "Forgot password?" : {
+
+    },
+    "Full name" : {
+
+    },
+    "Hide" : {
+
+    },
+    "History" : {
+
+    },
+    "Home" : {
+
+    },
+    "https://…#code" : {
+
+    },
+    "I have a reset link" : {
+
+    },
+    "I have an invitation" : {
+
+    },
+    "Invite a courier from the web panel." : {
+
+    },
+    "Invite new people from the web panel." : {
+
+    },
+    "It is no longer assigned to you." : {
+
+    },
+    "It may have been removed. Go back and refresh." : {
+
+    },
+    "Items" : {
+
+    },
+    "Last attempt" : {
+
+    },
+    "Link or code" : {
+
+    },
+    "List" : {
+
+    },
+    "Loading…" : {
+
+    },
+    "Low stock" : {
+
+    },
+    "Map coming soon" : {
+
+    },
+    "Map placeholder" : {
+
+    },
+    "Mark as delivered?" : {
+
+    },
+    "Mark delivered" : {
+
+    },
+    "My orders" : {
+
+    },
+    "Name Surname" : {
+
+    },
+    "name@business.com" : {
+
+    },
+    "Needs action" : {
+
+    },
+    "New" : {
+
+    },
+    "New orders" : {
+
+    },
+    "New orders appear here." : {
+
+    },
+    "New password" : {
+
+    },
+    "New phone order" : {
+
+    },
+    "New tasks appear when a courier is assigned to you." : {
+
+    },
+    "Next order" : {
+
+    },
+    "No active couriers" : {
+
+    },
+    "No active deliveries" : {
+
+    },
+    "No active store access." : {
+
+    },
+    "No orders here" : {
+
+    },
+    "No orders yet" : {
+
+    },
+    "Note" : {
+
+    },
+    "Note (optional)" : {
+
+    },
+    "Note (required)" : {
+
+    },
+    "Note for the courier" : {
+
+    },
+    "Nothing here" : {
+
+    },
+    "OK" : {
+
+    },
+    "Online (sandbox)" : {
+
+    },
+    "Online payment is not completed yet." : {
+
+    },
+    "Online payments are refunded automatically." : {
+
+    },
+    "Open for orders" : {
+
+    },
+    "Order #%@" : {
+
+    },
+    "Order details" : {
+
+    },
+    "Order not found." : {
+
+    },
+    "Order operator" : {
+
+    },
+    "Orders" : {
+
+    },
+    "Orders assigned to you" : {
+
+    },
+    "Orders paused" : {
+
+    },
+    "Orders without a courier" : {
+
+    },
+    "Other" : {
+
+    },
+    "Out for delivery" : {
+
+    },
+    "Overview" : {
+
+    },
+    "Paid" : {
+
+    },
+    "Password" : {
+
+    },
+    "Passwords do not match." : {
+
+    },
+    "Paste it here and choose a new password." : {
+
+    },
+    "Paste the invitation link from your manager." : {
+
+    },
+    "Paste the reset link from your manager." : {
+
+    },
+    "Pause orders" : {
+
+    },
+    "Pause taking orders" : {
+
+    },
+    "Payment" : {
+
+    },
+    "Payment failed" : {
+
+    },
+    "Payment method" : {
+
+    },
+    "People with access and password resets" : {
+
+    },
+    "Phone" : {
+
+    },
+    "Phone order" : {
+
+    },
+    "Phone orders" : {
+
+    },
+    "Preparing" : {
+
+    },
+    "Product" : {
+
+    },
+    "Products at or below the threshold" : {
+
+    },
+    "Profile and store access" : {
+
+    },
+    "Pull down to refresh." : {
+
+    },
+    "Quantity" : {
+
+    },
+    "Ready to dispatch" : {
+
+    },
+    "Reason" : {
+
+    },
+    "Recent orders" : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Refunded" : {
+
+    },
+    "Repeat password" : {
+
+    },
+    "Repeat the new password" : {
+
+    },
+    "Report" : {
+
+    },
+    "Reset code ready" : {
+
+    },
+    "Reset password" : {
+
+    },
+    "Resume" : {
+
+    },
+    "Save password" : {
+
+    },
+    "See all" : {
+
+    },
+    "Send it privately. They paste it under Forgot password." : {
+
+    },
+    "Set a new password" : {
+
+    },
+    "Share code" : {
+
+    },
+    "Show" : {
+
+    },
+    "Sign in" : {
+
+    },
+    "Sign in with your business email and password." : {
+
+    },
+    "Sign out" : {
+
+    },
+    "Sign out?" : {
+
+    },
+    "Something went wrong. Try again." : {
+
+    },
+    "Staff" : {
+
+    },
+    "Staff and roles" : {
+
+    },
+    "Start delivery" : {
+
+    },
+    "Stop %lld" : {
+
+    },
+    "Store" : {
+
+    },
+    "Store manager" : {
+
+    },
+    "Street, building, floor, flat" : {
+
+    },
+    "Switch store" : {
+
+    },
+    "The app is not configured to reach the server." : {
+
+    },
+    "The delivery is undone. Payment and stock changes are reversed." : {
+
+    },
+    "The invitation is invalid or expired." : {
+
+    },
+    "The order goes back to New and the courier assignment is removed." : {
+
+    },
+    "The order goes back to Preparing." : {
+
+    },
+    "The order goes back to Preparing. The courier stays assigned." : {
+
+    },
+    "The order has changed." : {
+
+    },
+    "The order is paid online." : {
+
+    },
+    "The price has changed." : {
+
+    },
+    "The server sent an unexpected response." : {
+
+    },
+    "The store is closed." : {
+
+    },
+    "They send you the reset link or code." : {
+
+    },
+    "This app supports managers, operators and couriers." : {
+
+    },
+    "This courier is already assigned." : {
+
+    },
+    "This email already has an account." : {
+
+    },
+    "This reset link is invalid or expired." : {
+
+    },
+    "Today's operations" : {
+
+    },
+    "Today's orders" : {
+
+    },
+    "Today's sales" : {
+
+    },
+    "Too many attempts. Try again in a minute." : {
+
+    },
+    "Total" : {
+
+    },
+    "Try again" : {
+
+    },
+    "Try again or cancel" : {
+
+    },
+    "Try delivery again" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Undo last step" : {
+
+    },
+    "Undo the last step?" : {
+
+    },
+    "Unknown" : {
+
+    },
+    "Unpaid" : {
+
+    },
+    "Unsupported role" : {
+
+    },
+    "Until %@" : {
+
+    },
+    "Use at least 12 characters." : {
+
+    },
+    "Waiting for a courier" : {
+
+    },
+    "Welcome" : {
+
+    },
+    "Welcome back" : {
+
+    },
+    "Welcome, %@" : {
+
+    },
+    "What happened?" : {
+
+    },
+    "Why is the order cancelled?" : {
+
+    },
+    "Wrong address" : {
+
+    },
+    "You don't have access to this." : {
+
+    },
+    "Your manager opens Staff and taps Reset password." : {
+
+    },
+    "Your role can differ by store." : {
+
+    },
+    "Your session has expired. Sign in again." : {
+
+    }
+  },
+  "version" : "1.0"
+}

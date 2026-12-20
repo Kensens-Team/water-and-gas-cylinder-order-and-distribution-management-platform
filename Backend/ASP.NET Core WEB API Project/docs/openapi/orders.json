@@ -1,0 +1,833 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WaterDeliveryPlatform Customer Orders API",
+    "version": "1.0.0",
+    "description": "Use the bearer account session from /auth/phone/verify and a saved address from /auth/addresses. Prototype is cash only; no payment is charged and no deposit is collected."
+  },
+  "security": [
+    {
+      "accountSession": []
+    }
+  ],
+  "paths": {
+    "/orders/preview": {
+      "post": {
+        "operationId": "previewOrder",
+        "summary": "Validate checkout and quote current prices",
+        "responses": {
+          "200": {
+            "description": "Current server prices; no order is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "404": {
+            "description": "Saved address not found or not owned (address_not_found), or store does not serve the address (store_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Store is closed (store_closed) or an item is unavailable (product_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request, invalid_order, or invalid transport."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "summary": "Create an order for the authenticated customer",
+        "responses": {
+          "201": {
+            "description": "New order. Location points to its detail.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Matching idempotent retry; no new order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "404": {
+            "description": "Saved address not found or not owned (address_not_found), or store does not serve the address (store_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Store is closed (store_closed) or an item is unavailable (product_unavailable). A reused key with a different body (idempotency_conflict), or a stale quote (quote_changed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request, invalid_order, or invalid transport. Missing or malformed header (invalid_idempotency_key)."
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Send the same nonzero UUID for retries of the same request."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listOrders",
+        "summary": "List own orders, newest first",
+        "responses": {
+          "200": {
+            "description": "Order page. Pass nextBefore as before for the next page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "400": {
+            "description": "Malformed query or invalid_page."
+          }
+        },
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/orders/latest": {
+      "get": {
+        "operationId": "latestOrder",
+        "summary": "Read the newest order",
+        "responses": {
+          "200": {
+            "description": "Customer order, with address and price as recorded at checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "404": {
+            "description": "The customer has no orders (order_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "summary": "Read own order",
+        "responses": {
+          "200": {
+            "description": "Customer order, with address and price as recorded at checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "404": {
+            "description": "Order not found or belongs to a different account (order_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/orders/{id}/reorder": {
+      "post": {
+        "operationId": "previewReorder",
+        "summary": "Reprice a previous order for a saved address",
+        "responses": {
+          "200": {
+            "description": "Current server prices; no order is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "404": {
+            "description": "Order not found or belongs to a different account (order_not_found). Saved address not found or not owned (address_not_found), or store does not serve the address (store_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Store is closed (store_closed) or an item is unavailable (product_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request, invalid_order, or invalid transport."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelOrder",
+        "summary": "Cancel a pending order; repeated cancellation is safe",
+        "responses": {
+          "200": {
+            "description": "Customer order, with address and price as recorded at checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session."
+          },
+          "404": {
+            "description": "Order not found or belongs to a different account (order_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Order can no longer be cancelled (cannot_cancel) or status changed concurrently (status_changed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "accountSession": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "CreateOrderRequest": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "const": "cash"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineRequest"
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Each product ID may appear only once."
+          },
+          "customerNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "quoteId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass the quoteId from preview or reorder to reject stale prices or address data."
+          }
+        },
+        "required": [
+          "storeId",
+          "addressId",
+          "paymentMethod",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "OrderLineRequest": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "ReorderRequest": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "addressId"
+        ],
+        "additionalProperties": false
+      },
+      "OrderLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unitPrice": {
+            "type": "number"
+          },
+          "lineTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "brand",
+          "quantity",
+          "unitPrice",
+          "lineTotal"
+        ]
+      },
+      "OrderPreview": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "const": "cash"
+          },
+          "customerNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            }
+          },
+          "subtotal": {
+            "type": "number"
+          },
+          "depositTotal": {
+            "type": "number",
+            "const": 0
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "const": "TRY"
+          },
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quoteId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "storeId",
+          "storeName",
+          "paymentMethod",
+          "customerNote",
+          "items",
+          "subtotal",
+          "depositTotal",
+          "total",
+          "currency",
+          "addressId",
+          "quoteId"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "const": "cash"
+          },
+          "customerNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            }
+          },
+          "subtotal": {
+            "type": "number"
+          },
+          "depositTotal": {
+            "type": "number",
+            "const": 0
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "const": "TRY"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "preparing",
+              "outForDelivery",
+              "delivered",
+              "cancelled",
+              "rejected",
+              "deliveryFailed"
+            ]
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "address": {
+            "$ref": "#/components/schemas/OrderAddress"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderStatusEntry"
+            }
+          }
+        },
+        "required": [
+          "storeId",
+          "storeName",
+          "paymentMethod",
+          "customerNote",
+          "items",
+          "subtotal",
+          "depositTotal",
+          "total",
+          "currency",
+          "id",
+          "orderNumber",
+          "status",
+          "createdAtUtc",
+          "paymentStatus",
+          "address",
+          "history"
+        ]
+      },
+      "OrderPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore"
+        ]
+      },
+      "OrderAddress": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "streetAddress": {
+            "type": "string"
+          },
+          "addressDetails": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "districtId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "subdistrictId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "neighborhoodId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "districtName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subdistrictName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "neighborhoodName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buildingNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "floor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "apartment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orderId",
+          "addressId",
+          "name",
+          "streetAddress",
+          "addressDetails",
+          "districtId",
+          "subdistrictId",
+          "neighborhoodId",
+          "districtName",
+          "subdistrictName",
+          "neighborhoodName",
+          "buildingNumber",
+          "floor",
+          "apartment",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "OrderStatusEntry": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "preparing",
+              "outForDelivery",
+              "delivered",
+              "cancelled",
+              "rejected",
+              "deliveryFailed"
+            ]
+          },
+          "atUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "atUtc"
+        ]
+      },
+      "OrderError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}
